@@ -14,6 +14,7 @@ use Ibexa\Bundle\Test\Core\IbexaTestCoreBundle;
 use Ibexa\Contracts\Rest\UriParser\UriParserInterface;
 use Ibexa\Contracts\Test\Core\IbexaTestKernel as CoreIbexaTestKernel;
 use Ibexa\Rest\Server\Controller\Root as RestRootController;
+use Ibexa\Rest\Server\Controller\URLAlias as URLAliasController;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -45,6 +46,7 @@ final class IbexaTestKernel extends CoreIbexaTestKernel
     {
         yield from parent::getExposedServicesByClass();
         yield RestRootController::class;
+        yield URLAliasController::class;
         yield UriParserInterface::class;
     }
 

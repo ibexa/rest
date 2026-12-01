@@ -62,7 +62,7 @@ class URLAlias extends RestController
      */
     public function loadURLAlias($urlAliasId)
     {
-        return $this->urlAliasService->load($urlAliasId);
+        return $this->urlAliasService->load($urlAliasId, true);
     }
 
     /**
@@ -175,7 +175,7 @@ class URLAlias extends RestController
     {
         $this->urlAliasService->removeAliases(
             [
-                $this->urlAliasService->load($urlAliasId),
+                $this->urlAliasService->load($urlAliasId, true),
             ]
         );
 
