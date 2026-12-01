@@ -18,6 +18,7 @@ use Ibexa\Rest\Server\Values\NoContent;
 
 /**
  * @covers \Ibexa\Rest\Server\Controller\URLAlias::deleteURLAlias
+ * @covers \Ibexa\Rest\Server\Controller\URLAlias::loadURLAlias
  */
 final class URLAliasTest extends IbexaKernelTestCase
 {
@@ -44,16 +45,8 @@ final class URLAliasTest extends IbexaKernelTestCase
      */
     public function testDeleteCustomUrlAliasInNonPrioritizedLanguage(): void
     {
-        $this->ensureLanguageExists(self::NON_PRIORITIZED_LANGUAGE_CODE, 'Norwegian');
-
         $location = $this->getIbexaTestCore()->getLocationService()->loadLocation(self::LOCATION_ID);
-        $urlAlias = $this->getURLAliasService()->createUrlAlias(
-            $location,
-            '/ibx-11423/norwegian-custom-alias',
-            self::NON_PRIORITIZED_LANGUAGE_CODE,
-            false,
-            false
-        );
+        $urlAlias = $this->createCustomUrlAliasInNonPrioritizedLanguage($location);
 
         self::assertContains(
             $urlAlias->id,
@@ -69,6 +62,35 @@ final class URLAliasTest extends IbexaKernelTestCase
             $urlAlias->id,
             $this->getCustomAliasIds($location),
             'The custom URL alias in a non-prioritized language should have been removed.'
+        );
+    }
+
+    /**
+     * Regression test for IBX-11423: a custom URL alias created in a language which is not
+     * in the prioritized languages list must be loadable via GET /content/urlaliases/{id}.
+     */
+    public function testLoadCustomUrlAliasInNonPrioritizedLanguage(): void
+    {
+        $location = $this->getIbexaTestCore()->getLocationService()->loadLocation(self::LOCATION_ID);
+        $urlAlias = $this->createCustomUrlAliasInNonPrioritizedLanguage($location);
+
+        $controller = $this->getIbexaTestCore()->getServiceByClassName(URLAliasController::class);
+        $loadedUrlAlias = $controller->loadURLAlias($urlAlias->id);
+
+        self::assertSame($urlAlias->id, $loadedUrlAlias->id);
+        self::assertSame([self::NON_PRIORITIZED_LANGUAGE_CODE], $loadedUrlAlias->languageCodes);
+    }
+
+    private function createCustomUrlAliasInNonPrioritizedLanguage(Location $location): URLAlias
+    {
+        $this->ensureLanguageExists(self::NON_PRIORITIZED_LANGUAGE_CODE, 'Norwegian');
+
+        return $this->getURLAliasService()->createUrlAlias(
+            $location,
+            '/ibx-11423/norwegian-custom-alias',
+            self::NON_PRIORITIZED_LANGUAGE_CODE,
+            false,
+            false
         );
     }
 
