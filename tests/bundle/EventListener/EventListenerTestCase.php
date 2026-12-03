@@ -37,10 +37,15 @@ abstract class EventListenerTestCase extends TestCase
         self::assertEquals($expectedEventTypes, $supportedEventTypes);
 
         // Check that referenced methods exist
-        foreach ($supportedEvents as $method) {
-            self::assertTrue(
-                method_exists($eventListener, is_array($method) ? (is_array($method[0]) ? $method[0][0] : (string)$method[0]) : $method)
-            );
+        foreach ($supportedEvents as $params) {
+            $methods = match (true) {
+                is_string($params) => [$params],
+                is_string($params[0]) => [$params[0]],
+                default => array_column($params, 0),
+            };
+            foreach ($methods as $method) {
+                self::assertTrue(method_exists($eventListener, $method));
+            }
         }
     }
 
