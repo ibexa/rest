@@ -7,6 +7,10 @@ parameters:
             name: 'Commerce'
             color: '#A32768'
             position: after
+        commerce-sdk:
+            name: 'Commerce SDK'
+            color: '#A32768'
+            position: after
         lts-update:
             name: 'LTS Update'
             color: '#5DA7C0'
