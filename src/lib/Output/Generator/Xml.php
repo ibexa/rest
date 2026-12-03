@@ -56,7 +56,7 @@ class Xml extends Generator
     ): void {
         $this->checkStartAttribute($name);
 
-        $this->json->{'@' . $name} = $value;
+        $this->json->{'@' . $name} = $value ?? '';
     }
 
     #[\Override]
@@ -80,7 +80,7 @@ class Xml extends Generator
         } else {
             $jsonValue = new Json\JsonObject($this->json);
             foreach ($attributes as $attributeName => $attributeValue) {
-                $jsonValue->{'@' . $attributeName} = $attributeValue;
+                $jsonValue->{'@' . $attributeName} = $attributeValue ?? '';
             }
 
             $jsonValue->{'#'} = $value;
