@@ -55,7 +55,6 @@ class RelationTest extends RESTFunctionalTestCase
       <languageCode>eng-GB</languageCode>
       <fieldValue>
         <value key="destinationContentId">{$imageContentId}</value>
-        <value key="alternativeText">testRelation image</value>
       </fieldValue>
     </field>
   </fields>
@@ -67,7 +66,7 @@ XML;
         $expectedRelationTypes = [
             'LINK',
             'EMBED',
-            'ASSET',
+            'ATTRIBUTE',
         ];
 
         $actualTypes = array_column($relations, 'RelationType');
