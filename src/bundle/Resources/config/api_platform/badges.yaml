@@ -1,12 +1,5 @@
 parameters:
     ibexa.rest.edition_badges.badges.config:
-        experience:
-            name: 'Experience'
-            color: '#D3822B'
-        commerce:
-            name: 'Commerce'
-            color: '#A32768'
-            position: after
         commerce-sdk:
             name: 'Commerce SDK'
             color: '#A32768'
