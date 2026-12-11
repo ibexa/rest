@@ -25,7 +25,7 @@ class Configuration extends SiteAccessConfiguration
                     ->info('Throw exceptions for missing normalizers.')
                 ->end()
                 ->arrayNode('badges')
-                    ->info('Mapping of REST endpoint tag to Ibexa edition, used to render badges in the REST API documentation.')
+                    ->info('Mapping of REST endpoint tag to Cohesivo edition, used to render badges in the REST API documentation.')
                     ->arrayPrototype()
                         ->children()
                             ->stringNode('tag')->isRequired()->end()
