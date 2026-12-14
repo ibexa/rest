@@ -28,7 +28,7 @@
         "ext-libxml": "*",
         "ext-simplexml": "*",
         "ext-xmlwriter": "*",
-        "api-platform/core": "~4.2.12",
+        "api-platform/core": "~5.0.14",
         "ibexa/core": "~6.0.x-dev",
         "lexik/jwt-authentication-bundle": "^3.2",
         "symfony/config": "^8.1",

@@ -8,8 +8,10 @@ declare(strict_types=1);
 
 namespace Ibexa\Tests\Integration\Rest\ApiPlatform;
 
+use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\OpenApi\Factory\OpenApiFactoryInterface;
 use Ibexa\Contracts\Test\Core\IbexaKernelTestCase;
+use Ibexa\Rest\Server\Controller as RestController;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
@@ -70,6 +72,25 @@ final class OpenApiDocumentTest extends IbexaKernelTestCase
         }
 
         self::assertSame([], $unresolved, 'Unresolved references in the OpenAPI document.');
+    }
+
+    /**
+     * The v2 controllers carry operation attributes only to describe themselves in the v2 document;
+     * API Platform must not turn them into resources of its own (and routes under `/api/`).
+     */
+    public function testV2ControllersAreNotApiPlatformResources(): void
+    {
+        $factory = self::getContainer()->get('api_platform.metadata.resource.name_collection_factory');
+        self::assertInstanceOf(ResourceNameCollectionFactoryInterface::class, $factory);
+
+        $controllers = [];
+        foreach ($factory->create() as $resourceClass) {
+            if (is_a($resourceClass, RestController::class, true)) {
+                $controllers[] = $resourceClass;
+            }
+        }
+
+        self::assertSame([], $controllers, 'v2 REST controllers registered as API Platform resources.');
     }
 
     private function isRegisteredByProductCatalog(

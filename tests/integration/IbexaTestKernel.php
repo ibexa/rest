@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Ibexa\Tests\Integration\Rest;
 
+use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use ApiPlatform\OpenApi\Factory\OpenApiFactoryInterface;
 use ApiPlatform\Symfony\Bundle\ApiPlatformBundle;
 use Ibexa\Bundle\Rest\IbexaRestBundle;
@@ -59,6 +60,7 @@ final class IbexaTestKernel extends CoreIbexaTestKernel
         yield 'ibexa.rest.templated_router' => RouterInterface::class;
         yield 'ibexa.api_platform.ibexa_openapi.factory' => OpenApiFactoryInterface::class;
         yield 'api_platform.openapi.normalizer' => NormalizerInterface::class;
+        yield 'api_platform.metadata.resource.name_collection_factory' => ResourceNameCollectionFactoryInterface::class;
     }
 
     private static function loadRouting(ContainerBuilder $container): void
