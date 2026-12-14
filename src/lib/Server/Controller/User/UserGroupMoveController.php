@@ -48,13 +48,13 @@ final class UserGroupMoveController extends UserBaseController
                 $this->extractLocationIdFromPath($locationPath)
             );
         } catch (ApiExceptions\NotFoundException $e) {
-            throw new ForbiddenException($e->getMessage());
+            throw new ForbiddenException(/** @Ignore */ $e->getMessage());
         }
 
         try {
             $destinationGroup = $this->userService->loadUserGroup($destinationGroupLocation->contentId);
         } catch (ApiExceptions\NotFoundException $e) {
-            throw new ForbiddenException($e->getMessage());
+            throw new ForbiddenException(/** @Ignore */ $e->getMessage());
         }
 
         $this->userService->moveUserGroup($userGroup, $destinationGroup);
