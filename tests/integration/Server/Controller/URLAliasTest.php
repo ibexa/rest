@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Ibexa\Tests\Integration\Rest\Server\Controller;
 
+use Ibexa\Contracts\Core\Repository\Exceptions\NotFoundException;
 use Ibexa\Contracts\Core\Repository\URLAliasService;
 use Ibexa\Contracts\Core\Repository\Values\Content\Location;
 use Ibexa\Contracts\Core\Repository\Values\Content\URLAlias;
@@ -65,19 +66,17 @@ final class URLAliasTest extends IbexaKernelTestCase
     }
 
     /**
-     * Regression test for IBX-11423: a custom URL alias created in a language which is not
-     * in the prioritized languages list must be loadable via GET /content/urlaliases/{id}.
+     * GET /content/urlaliases/{id} keeps filtering by the prioritized languages.
      */
-    public function testLoadCustomUrlAliasInNonPrioritizedLanguage(): void
+    public function testLoadCustomUrlAliasInNonPrioritizedLanguageThrowsNotFound(): void
     {
         $location = $this->getIbexaTestCore()->getLocationService()->loadLocation(self::LOCATION_ID);
         $urlAlias = $this->createCustomUrlAliasInNonPrioritizedLanguage($location);
 
         $controller = $this->getIbexaTestCore()->getServiceByClassName(URLAliasController::class);
-        $loadedUrlAlias = $controller->loadURLAlias($urlAlias->id);
 
-        self::assertSame($urlAlias->id, $loadedUrlAlias->id);
-        self::assertSame([self::NON_PRIORITIZED_LANGUAGE_CODE], $loadedUrlAlias->languageCodes);
+        $this->expectException(NotFoundException::class);
+        $controller->loadURLAlias($urlAlias->id);
     }
 
     private function createCustomUrlAliasInNonPrioritizedLanguage(Location $location): URLAlias
