@@ -14,10 +14,14 @@ use Ibexa\Contracts\Core\Repository\Values\Content\Location;
 use Ibexa\Contracts\Core\Repository\Values\Content\URLAlias;
 use Ibexa\Contracts\Test\Core\IbexaKernelTestCase;
 use Ibexa\Rest\Server\Controller\URLAlias as URLAliasController;
+use Ibexa\Rest\Server\Values\CachedValue;
 use Ibexa\Rest\Server\Values\NoContent;
+use Ibexa\Rest\Server\Values\URLAliasRefList;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * @covers \Ibexa\Rest\Server\Controller\URLAlias::deleteURLAlias
+ * @covers \Ibexa\Rest\Server\Controller\URLAlias::listLocationURLAliases
  * @covers \Ibexa\Rest\Server\Controller\URLAlias::loadURLAlias
  */
 final class URLAliasTest extends IbexaKernelTestCase
@@ -77,6 +81,34 @@ final class URLAliasTest extends IbexaKernelTestCase
 
         $this->expectException(NotFoundException::class);
         $controller->loadURLAlias($urlAlias->id);
+    }
+
+    /**
+     * Regression test for IBX-11423: a custom URL alias created in a language which is not
+     * in the prioritized languages list must be listed by GET /content/locations/{path}/urlaliases,
+     * so that it can be found and deleted.
+     */
+    public function testListLocationCustomUrlAliasesIncludesNonPrioritizedLanguage(): void
+    {
+        $location = $this->getIbexaTestCore()->getLocationService()->loadLocation(self::LOCATION_ID);
+        $urlAlias = $this->createCustomUrlAliasInNonPrioritizedLanguage($location);
+
+        $controller = $this->getIbexaTestCore()->getServiceByClassName(URLAliasController::class);
+        $locationPath = trim($location->getPathString(), '/');
+        $result = $controller->listLocationURLAliases(
+            $locationPath,
+            Request::create("/api/ibexa/v2/content/locations/{$locationPath}/urlaliases", 'GET', ['custom' => 'true'])
+        );
+
+        self::assertInstanceOf(CachedValue::class, $result);
+        self::assertInstanceOf(URLAliasRefList::class, $result->value);
+        self::assertContains(
+            $urlAlias->id,
+            array_map(
+                static fn (URLAlias $alias): string => $alias->id,
+                is_array($result->value->urlAliases) ? $result->value->urlAliases : iterator_to_array($result->value->urlAliases)
+            )
+        );
     }
 
     private function createCustomUrlAliasInNonPrioritizedLanguage(Location $location): URLAlias
