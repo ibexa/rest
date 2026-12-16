@@ -39,6 +39,7 @@ final class IbexaTestKernel extends CoreIbexaTestKernel
             self::addSyntheticService($container, JWTTokenManagerInterface::class);
 
             self::loadRouting($container);
+            self::loadSiteAccessConfiguration($container);
         });
     }
 
@@ -48,6 +49,17 @@ final class IbexaTestKernel extends CoreIbexaTestKernel
         yield RestRootController::class;
         yield URLAliasController::class;
         yield UriParserInterface::class;
+    }
+
+    private static function loadSiteAccessConfiguration(ContainerBuilder $container): void
+    {
+        $container->loadFromExtension('ibexa', [
+            'system' => [
+                'default' => [
+                    'languages' => ['eng-GB'],
+                ],
+            ],
+        ]);
     }
 
     private static function loadRouting(ContainerBuilder $container): void

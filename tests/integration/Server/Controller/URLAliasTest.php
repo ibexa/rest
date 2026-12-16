@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace Ibexa\Tests\Integration\Rest\Server\Controller;
 
-use Ibexa\Contracts\Core\Repository\Exceptions\NotFoundException;
 use Ibexa\Contracts\Core\Repository\URLAliasService;
 use Ibexa\Contracts\Core\Repository\Values\Content\Location;
 use Ibexa\Contracts\Core\Repository\Values\Content\URLAlias;
@@ -83,7 +82,7 @@ final class URLAliasTest extends IbexaKernelTestCase
 
     private function createCustomUrlAliasInNonPrioritizedLanguage(Location $location): URLAlias
     {
-        $this->ensureLanguageExists(self::NON_PRIORITIZED_LANGUAGE_CODE, 'Norwegian');
+        $this->createLanguage(self::NON_PRIORITIZED_LANGUAGE_CODE, 'Norwegian');
 
         return $this->getURLAliasService()->createUrlAlias(
             $location,
@@ -109,21 +108,17 @@ final class URLAliasTest extends IbexaKernelTestCase
         ));
     }
 
-    private function ensureLanguageExists(
+    private function createLanguage(
         string $languageCode,
         string $name
     ): void {
         $languageService = $this->getIbexaTestCore()->getLanguageService();
 
-        try {
-            $languageService->loadLanguage($languageCode);
-        } catch (NotFoundException $e) {
-            $languageCreateStruct = $languageService->newLanguageCreateStruct();
-            $languageCreateStruct->languageCode = $languageCode;
-            $languageCreateStruct->name = $name;
+        $languageCreateStruct = $languageService->newLanguageCreateStruct();
+        $languageCreateStruct->languageCode = $languageCode;
+        $languageCreateStruct->name = $name;
 
-            $languageService->createLanguage($languageCreateStruct);
-        }
+        $languageService->createLanguage($languageCreateStruct);
     }
 
     private function getURLAliasService(): URLAliasService
