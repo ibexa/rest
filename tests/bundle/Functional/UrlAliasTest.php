@@ -119,16 +119,11 @@ XML;
      */
     public function testLoadURLAlias($urlAliasHref)
     {
-        self::markTestSkipped('@todo fixme');
-
         $response = $this->sendHttpRequest(
-            $this->createHttpRequest('GET', $urlAliasHref)
+            $this->createHttpRequest('GET', $urlAliasHref, '', 'UrlAlias+json')
         );
 
-        // @todo Will fail because of EZP-21082
-        // self::assertHttpResponseCodeEquals( $response, 200 );
-        self::assertHttpResponseCodeEquals($response, 500);
-        self::markTestSkipped('@todo Fix when EZP-21082 is fixed');
+        self::assertHttpResponseCodeEquals($response, 200);
     }
 
     /**
@@ -137,17 +132,17 @@ XML;
      */
     public function testDeleteURLAlias($urlAliasHref)
     {
-        self::markTestSkipped('@todo fixme');
-
         $response = $this->sendHttpRequest(
-            $request = $this->createHttpRequest('DELETE', $urlAliasHref)
+            $this->createHttpRequest('DELETE', $urlAliasHref)
         );
 
-        // @todo will fail because of EZP-21082
-        // self::assertHttpResponseCodeEquals( $response, 204 );
-        self::assertHttpResponseCodeEquals($response, 500);
+        self::assertHttpResponseCodeEquals($response, 204);
 
-        self::markTestSkipped('@todo Fix when EZP-21082 is fixed');
+        $response = $this->sendHttpRequest(
+            $this->createHttpRequest('GET', $urlAliasHref, '', 'UrlAlias+json')
+        );
+
+        self::assertHttpResponseCodeEquals($response, 404);
     }
 
     /**

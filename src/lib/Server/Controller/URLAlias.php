@@ -99,7 +99,13 @@ class URLAlias extends RestController
 
         return new Values\CachedValue(
             new URLAliasRefList(
-                $this->urlAliasService->listLocationAliases($location, $custom),
+                $this->urlAliasService->listLocationAliases(
+                    $location,
+                    $custom,
+                    null,
+                    // Custom aliases are listed in all languages, so they can be found and deleted
+                    $custom ? true : null
+                ),
                 $request->getPathInfo()
             ),
             ['locationId' => $location->id]
@@ -175,7 +181,7 @@ class URLAlias extends RestController
     {
         $this->urlAliasService->removeAliases(
             [
-                $this->urlAliasService->load($urlAliasId),
+                $this->urlAliasService->load($urlAliasId, true),
             ]
         );
 
