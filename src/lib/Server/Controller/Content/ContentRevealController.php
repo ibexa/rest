@@ -10,6 +10,7 @@ namespace Ibexa\Rest\Server\Controller\Content;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Factory\OpenApiFactory;
 use ApiPlatform\OpenApi\Model;
+use ArrayObject;
 use Ibexa\Contracts\Core\Repository\Exceptions\NotFoundException;
 use Ibexa\Contracts\Core\Repository\Exceptions\UnauthorizedException;
 use Ibexa\Rest\Server\Controller as RestController;
@@ -47,18 +48,12 @@ use Symfony\Component\HttpFoundation\Response;
         ],
         requestBody: new Model\RequestBody(
             description: 'No payload required',
-            content: new \ArrayObject(),
+            content: new ArrayObject(),
         ),
         responses: [
-            Response::HTTP_NO_CONTENT => [
-                'description' => 'OK - Object item is revealed.',
-            ],
-            Response::HTTP_UNAUTHORIZED => [
-                'description' => 'Error - The user has no permission to change Object item visibility.',
-            ],
-            Response::HTTP_NOT_FOUND => [
-                'description' => 'Error - The content item was not found.',
-            ],
+            Response::HTTP_NO_CONTENT => new Model\Response(description: 'OK - Object item is revealed.'),
+            Response::HTTP_UNAUTHORIZED => new Model\Response(description: 'Error - The user has no permission to change Object item visibility.'),
+            Response::HTTP_NOT_FOUND => new Model\Response(description: 'Error - The content item was not found.'),
         ],
     ),
 )]
