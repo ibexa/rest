@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Ibexa\Tests\Bundle\Rest\DependencyInjection;
 
+use ApiPlatform\Symfony\Bundle\DependencyInjection\ApiPlatformExtension;
 use Ibexa\Bundle\Rest\DependencyInjection\EditionBadgesProcessor;
 use Ibexa\Bundle\Rest\DependencyInjection\IbexaRestExtension;
 use Matthias\SymfonyDependencyInjectionTest\PhpUnit\AbstractExtensionTestCase;
@@ -19,6 +20,19 @@ final class IbexaRestExtensionTest extends AbstractExtensionTestCase
         return [
             new IbexaRestExtension(),
         ];
+    }
+
+    public function testPrependsApiPlatformConfigurationWithoutScalarApiReference(): void
+    {
+        $this->container->registerExtension(new ApiPlatformExtension());
+        $this->container->setParameter('kernel.debug', false);
+
+        (new IbexaRestExtension())->prepend($this->container);
+
+        $configs = $this->container->getExtensionConfig('api_platform');
+        self::assertCount(1, $configs);
+        self::assertFalse($configs[0]['enable_scalar']);
+        self::assertFalse($configs[0]['enable_re_doc']);
     }
 
     public function testProcessingEditionBadgesConfiguration(): void
