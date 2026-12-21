@@ -26,6 +26,7 @@ final class Head extends HttpOperation
      * @param array<string, mixed>|null $mercure
      * @param array<string, mixed>|null $normalizationContext
      * @param array<string, mixed>|null $options
+     * @param array<string, string>|null $order
      * @param array<string, mixed>|null $requirements
      * @param array<string, mixed>|null $schemes
      * @param array<string, mixed>|null $validationContext
