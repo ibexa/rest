@@ -11,10 +11,12 @@ namespace Ibexa\Tests\Bundle\Rest\ApiPlatform;
 use ApiPlatform\OpenApi\Factory\OpenApiFactoryInterface;
 use ApiPlatform\OpenApi\Model\Info;
 use ApiPlatform\OpenApi\Model\Operation;
+use ApiPlatform\OpenApi\Model\Parameter;
 use ApiPlatform\OpenApi\Model\PathItem;
 use ApiPlatform\OpenApi\Model\Paths;
 use ApiPlatform\OpenApi\Model\RequestBody;
 use ApiPlatform\OpenApi\Model\Response;
+use ApiPlatform\OpenApi\Model\Tag;
 use ApiPlatform\OpenApi\OpenApi;
 use ArrayObject;
 use Ibexa\Bundle\Rest\ApiPlatform\EditionBadge\EditionBadgeFactoryInterface;
@@ -265,6 +267,67 @@ final class OpenApiFactoryTest extends TestCase
         $result = $this->processOpenApiWithResponse($response);
 
         self::assertSame($response, $this->getProcessedResponse($result));
+    }
+
+    public function testClearsGeneratedPathParameterDescriptions(): void
+    {
+        $operation = new Operation(
+            responses: ['204' => new Response(description: 'Deleted.')],
+            parameters: [
+                new Parameter('locationId', 'path', 'BookmarkDeleteController identifier'),
+                new Parameter('contentId', 'path', 'The ID of the content item.'),
+                new Parameter('filter', 'query', 'BookmarkListController identifier'),
+            ],
+        );
+
+        $paths = new Paths();
+        $paths->addPath('/test', new PathItem(delete: $operation));
+        $this->decoratedFactory
+            ->expects(self::once())
+            ->method('__invoke')
+            ->willReturn(new OpenApi(new Info('Test API', '1.0'), [], $paths));
+
+        $processedPath = ($this->factory)([])->getPaths()->getPath('/test');
+        self::assertNotNull($processedPath);
+        $processedOperation = $processedPath->getDelete();
+        self::assertNotNull($processedOperation);
+
+        $descriptions = [];
+        foreach ($processedOperation->getParameters() ?? [] as $parameter) {
+            $descriptions[$parameter->getName()] = $parameter->getDescription();
+        }
+
+        self::assertSame(
+            [
+                'locationId' => '',
+                'contentId' => 'The ID of the content item.',
+                'filter' => 'BookmarkListController identifier',
+            ],
+            $descriptions,
+        );
+    }
+
+    public function testClearsGeneratedTagDescriptions(): void
+    {
+        $this->decoratedFactory
+            ->expects(self::once())
+            ->method('__invoke')
+            ->willReturn(new OpenApi(
+                info: new Info('Test API', '1.0'),
+                servers: [],
+                paths: new Paths(),
+                tags: [
+                    new Tag('Bookmark', "Resource 'Bookmark' operations."),
+                    new Tag('Section', 'Sections group content items.'),
+                ],
+            ));
+
+        $tags = ($this->factory)([])->getTags();
+
+        self::assertCount(2, $tags);
+        self::assertSame('Bookmark', $tags[0]->getName());
+        self::assertNull($tags[0]->getDescription());
+        self::assertSame('Sections group content items.', $tags[1]->getDescription());
     }
 
     private function processOpenApiWithResponse(Response $response): OpenApi

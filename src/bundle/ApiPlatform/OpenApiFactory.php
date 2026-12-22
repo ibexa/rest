@@ -15,6 +15,7 @@ use ApiPlatform\OpenApi\Model\PathItem;
 use ApiPlatform\OpenApi\Model\RequestBody;
 use ApiPlatform\OpenApi\Model\Response;
 use ApiPlatform\OpenApi\Model\Server;
+use ApiPlatform\OpenApi\Model\Tag;
 use ApiPlatform\OpenApi\OpenApi;
 use ArrayObject;
 use Ibexa\Bundle\Rest\ApiPlatform\EditionBadge\EditionBadgeFactoryInterface;
@@ -23,6 +24,18 @@ use Symfony\Component\HttpKernel\KernelInterface;
 
 final readonly class OpenApiFactory implements OpenApiFactoryInterface
 {
+    /**
+     * API Platform 5 describes every path parameter without a description as "<resource short name> identifier".
+     * For the v2 controllers the resource is the controller itself, which gives texts like
+     * "BookmarkDeleteController identifier": they say nothing to a reader, so they are cleared.
+     */
+    private const string GENERATED_PATH_PARAMETER_DESCRIPTION_PATTERN = '/^\w+Controller identifier$/';
+
+    /**
+     * API Platform 5 describes every tag without a description as "Resource '<tag>' operations.".
+     */
+    private const string GENERATED_TAG_DESCRIPTION_FORMAT = "Resource '%s' operations.";
+
     public function __construct(
         private OpenApiFactoryInterface $decorated,
         private SchemasCollectionFactory $schemaCollectionFactory,
@@ -43,8 +56,27 @@ final readonly class OpenApiFactory implements OpenApiFactoryInterface
         $openApi = $this->addSchemas($openApi);
 
         $this->processPaths($openApi);
+        $openApi = $this->removeGeneratedTagDescriptions($openApi);
 
         return $openApi->withServers([new Server($this->prefix, 'Current server')]);
+    }
+
+    private function removeGeneratedTagDescriptions(OpenApi $openApi): OpenApi
+    {
+        $tags = array_map(
+            static fn (Tag $tag): Tag => $tag->getDescription() === sprintf(self::GENERATED_TAG_DESCRIPTION_FORMAT, $tag->getName())
+                ? new Tag(
+                    name: $tag->getName(),
+                    externalDocs: $tag->getExternalDocs(),
+                    summary: $tag->getSummary(),
+                    parent: $tag->getParent(),
+                    kind: $tag->getKind(),
+                )
+                : $tag,
+            $openApi->getTags(),
+        );
+
+        return $openApi->withTags($tags);
     }
 
     private function addSchemas(OpenApi $openApi): OpenApi
@@ -104,8 +136,29 @@ final readonly class OpenApiFactory implements OpenApiFactoryInterface
         $newOperation = $operation;
         $newOperation = $this->insertIbexaRequestExample($newOperation);
         $newOperation = $this->insertIbexaResponseExample($newOperation);
+        $newOperation = $this->removeGeneratedPathParameterDescriptions($newOperation);
 
         return $this->insertIbexaEditionBadges($newOperation);
+    }
+
+    private function removeGeneratedPathParameterDescriptions(Operation $operation): Operation
+    {
+        $parameters = $operation->getParameters() ?? [];
+        $hasChanges = false;
+
+        foreach ($parameters as $index => $parameter) {
+            if (
+                $parameter->getIn() !== 'path'
+                || preg_match(self::GENERATED_PATH_PARAMETER_DESCRIPTION_PATTERN, $parameter->getDescription()) !== 1
+            ) {
+                continue;
+            }
+
+            $parameters[$index] = $parameter->withDescription('');
+            $hasChanges = true;
+        }
+
+        return $hasChanges ? $operation->withParameters($parameters) : $operation;
     }
 
     private function insertIbexaEditionBadges(Operation $operation): Operation

@@ -112,6 +112,44 @@ final class OpenApiDocumentTest extends IbexaKernelTestCase
         self::assertSame([], $controllers, 'v2 REST controllers registered as API Platform resources.');
     }
 
+    /**
+     * API Platform 5 fills empty path parameter and tag descriptions with texts built from the resource name,
+     * which for the v2 controllers is the controller class ("BookmarkDeleteController identifier").
+     */
+    public function testDocumentHasNoGeneratedDescriptions(): void
+    {
+        $document = $this->buildDocument();
+
+        self::assertIsArray($document['paths']);
+        $generated = [];
+        foreach ($document['paths'] as $path => $pathItem) {
+            self::assertIsArray($pathItem);
+            foreach ($pathItem as $method => $operation) {
+                if (!is_array($operation) || !isset($operation['parameters']) || !is_array($operation['parameters'])) {
+                    continue;
+                }
+
+                foreach ($operation['parameters'] as $parameter) {
+                    self::assertIsArray($parameter);
+                    $description = $parameter['description'] ?? '';
+                    if (is_string($description) && str_ends_with($description, 'Controller identifier')) {
+                        $generated[] = sprintf('%s %s: %s', $method, $path, $description);
+                    }
+                }
+            }
+        }
+
+        foreach ($document['tags'] ?? [] as $tag) {
+            self::assertIsArray($tag);
+            $description = $tag['description'] ?? '';
+            if (is_string($description) && str_starts_with($description, "Resource '")) {
+                $generated[] = sprintf('tag: %s', $description);
+            }
+        }
+
+        self::assertSame([], $generated, 'Generated descriptions in the OpenAPI document.');
+    }
+
     public function testKernelBootsWithoutDebug(): void
     {
         self::ensureKernelShutdown();
