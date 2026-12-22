@@ -23,7 +23,7 @@ final class ClassNameResourceNamePassTest extends TestCase
     /**
      * @return iterable<string, array{bool}>
      */
-    public function provideForAddsOperationOnlyClassWithoutApiPlatformTag(): iterable
+    public static function provideForAddsOperationOnlyClassWithoutApiPlatformTag(): iterable
     {
         yield 'tagged by API Platform' => [true];
         yield 'not tagged by API Platform' => [false];
