@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace Ibexa\Rest\Server\Controller\Bookmark;
 
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\OpenApi\Factory\OpenApiFactory;
 use ApiPlatform\OpenApi\Model;
 use Ibexa\Bundle\Rest\ApiPlatform\Head;
 use Ibexa\Contracts\Core\Repository\BookmarkService;
@@ -48,7 +49,7 @@ use Symfony\Component\HttpFoundation\Response;
 )]
 #[Get(
     uriTemplate: '/bookmark/{locationId}',
-    output: false,
+    extraProperties: [OpenApiFactory::OVERRIDE_OPENAPI_RESPONSES => false],
     openapi: new Model\Operation(
         operationId: 'ibexa.rest.is_bookmarked.get',
         summary: 'Check if Location is bookmarked',

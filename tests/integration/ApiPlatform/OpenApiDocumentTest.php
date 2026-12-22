@@ -13,6 +13,9 @@ use ApiPlatform\OpenApi\Factory\OpenApiFactoryInterface;
 use Ibexa\Contracts\Test\Core\IbexaKernelTestCase;
 use Ibexa\Rest\Server\Controller as RestController;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
@@ -43,6 +46,20 @@ final class OpenApiDocumentTest extends IbexaKernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+    }
+
+    public function testOpenApiCommandPrintsDocumentWithPaths(): void
+    {
+        self::assertNotNull(self::$kernel);
+        $command = (new Application(self::$kernel))->find('ibexa:openapi');
+        $tester = new CommandTester($command);
+
+        self::assertSame(Command::SUCCESS, $tester->execute([]));
+
+        $document = json_decode($tester->getDisplay(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($document);
+        self::assertIsArray($document['paths']);
+        self::assertNotEmpty($document['paths'], 'The OpenAPI document has no paths.');
     }
 
     public function testAllSchemaReferencesResolve(): void
@@ -80,8 +97,10 @@ final class OpenApiDocumentTest extends IbexaKernelTestCase
      */
     public function testV2ControllersAreNotApiPlatformResources(): void
     {
-        $factory = self::getContainer()->get('api_platform.metadata.resource.name_collection_factory');
-        self::assertInstanceOf(ResourceNameCollectionFactoryInterface::class, $factory);
+        $factory = $this->getIbexaTestCore()->getServiceByClassName(
+            ResourceNameCollectionFactoryInterface::class,
+            'api_platform.metadata.resource.name_collection_factory',
+        );
 
         $controllers = [];
         foreach ($factory->create() as $resourceClass) {
@@ -91,6 +110,54 @@ final class OpenApiDocumentTest extends IbexaKernelTestCase
         }
 
         self::assertSame([], $controllers, 'v2 REST controllers registered as API Platform resources.');
+    }
+
+    /**
+     * API Platform 5 fills empty path parameter and tag descriptions with texts built from the resource name,
+     * which for the v2 controllers is the controller class ("BookmarkDeleteController identifier").
+     */
+    public function testDocumentHasNoGeneratedDescriptions(): void
+    {
+        $document = $this->buildDocument();
+
+        self::assertIsArray($document['paths']);
+        $generated = [];
+        foreach ($document['paths'] as $path => $pathItem) {
+            self::assertIsArray($pathItem);
+            foreach ($pathItem as $method => $operation) {
+                if (!is_array($operation) || !isset($operation['parameters']) || !is_array($operation['parameters'])) {
+                    continue;
+                }
+
+                foreach ($operation['parameters'] as $parameter) {
+                    self::assertIsArray($parameter);
+                    $description = $parameter['description'] ?? '';
+                    if (is_string($description) && str_ends_with($description, 'Controller identifier')) {
+                        $generated[] = sprintf('%s %s: %s', $method, $path, $description);
+                    }
+                }
+            }
+        }
+
+        foreach ($document['tags'] ?? [] as $tag) {
+            self::assertIsArray($tag);
+            $description = $tag['description'] ?? '';
+            if (is_string($description) && str_starts_with($description, "Resource '")) {
+                $generated[] = sprintf('tag: %s', $description);
+            }
+        }
+
+        self::assertSame([], $generated, 'Generated descriptions in the OpenAPI document.');
+    }
+
+    public function testKernelBootsWithoutDebug(): void
+    {
+        self::ensureKernelShutdown();
+
+        self::bootKernel(['debug' => false]);
+
+        self::assertNotNull(self::$kernel);
+        self::assertFalse(self::$kernel->isDebug());
     }
 
     private function isRegisteredByProductCatalog(
@@ -114,11 +181,14 @@ final class OpenApiDocumentTest extends IbexaKernelTestCase
      */
     private function buildDocument(): array
     {
-        $factory = self::getContainer()->get('ibexa.api_platform.ibexa_openapi.factory');
-        self::assertInstanceOf(OpenApiFactoryInterface::class, $factory);
-
-        $normalizer = self::getContainer()->get('api_platform.openapi.normalizer');
-        self::assertInstanceOf(NormalizerInterface::class, $normalizer);
+        $factory = $this->getIbexaTestCore()->getServiceByClassName(
+            OpenApiFactoryInterface::class,
+            'ibexa.api_platform.ibexa_openapi.factory',
+        );
+        $normalizer = $this->getIbexaTestCore()->getServiceByClassName(
+            NormalizerInterface::class,
+            'api_platform.openapi.normalizer',
+        );
 
         $document = $normalizer->normalize($factory(), 'json');
         self::assertIsArray($document);
