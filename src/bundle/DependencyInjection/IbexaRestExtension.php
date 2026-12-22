@@ -117,6 +117,7 @@ class IbexaRestExtension extends ConfigurableExtension implements PrependExtensi
                 ],
             ],
             'enable_re_doc' => false,
+            'enable_scalar' => false,
             'graphql' => [
                 'graphiql' => [
                     'enabled' => false,

@@ -11,9 +11,12 @@ namespace Ibexa\Tests\Bundle\Rest\ApiPlatform;
 use ApiPlatform\OpenApi\Factory\OpenApiFactoryInterface;
 use ApiPlatform\OpenApi\Model\Info;
 use ApiPlatform\OpenApi\Model\Operation;
+use ApiPlatform\OpenApi\Model\Parameter;
 use ApiPlatform\OpenApi\Model\PathItem;
 use ApiPlatform\OpenApi\Model\Paths;
 use ApiPlatform\OpenApi\Model\RequestBody;
+use ApiPlatform\OpenApi\Model\Response;
+use ApiPlatform\OpenApi\Model\Tag;
 use ApiPlatform\OpenApi\OpenApi;
 use ArrayObject;
 use Ibexa\Bundle\Rest\ApiPlatform\EditionBadge\EditionBadgeFactoryInterface;
@@ -207,6 +210,164 @@ final class OpenApiFactoryTest extends TestCase
         }
     }
 
+    public function testInjectsResponseExamplesFromFileIntoResponseObjects(): void
+    {
+        // Given: A response object with JSON and XML examples referenced by file
+        $response = new Response(
+            description: 'Session created.',
+            content: new ArrayObject([
+                'application/json' => [
+                    'schema' => ['$ref' => '#/components/schemas/Session'],
+                    'x-ibexa-example-file' => '@TestBundle/examples/response.json',
+                ],
+                'application/xml' => [
+                    'schema' => ['$ref' => '#/components/schemas/Session'],
+                    'x-ibexa-example-file' => '@TestBundle/examples/response.xml',
+                ],
+            ]),
+            headers: new ArrayObject(['Location' => ['schema' => ['type' => 'string']]]),
+        );
+
+        $result = $this->processOpenApiWithResponse($response);
+
+        // Then: Both examples are injected and the rest of the response is kept
+        $processedResponse = $this->getProcessedResponse($result);
+        self::assertSame('Session created.', $processedResponse->getDescription());
+        self::assertEquals(
+            new ArrayObject(['Location' => ['schema' => ['type' => 'string']]]),
+            $processedResponse->getHeaders(),
+        );
+
+        $content = $processedResponse->getContent();
+        self::assertNotNull($content);
+
+        $jsonContent = $content['application/json'];
+        self::assertSame(['$ref' => '#/components/schemas/Session'], $jsonContent['schema']);
+        self::assertEquals([
+            'token' => 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
+            'user' => ['id' => 14, 'login' => 'admin'],
+        ], $jsonContent['example']);
+        self::assertArrayNotHasKey('x-ibexa-example-file', $jsonContent);
+
+        $xmlContent = $content['application/xml'];
+        self::assertIsString($xmlContent['example']);
+        self::assertStringContainsString('<Session>', $xmlContent['example']);
+        self::assertArrayNotHasKey('x-ibexa-example-file', $xmlContent);
+    }
+
+    public function testKeepsResponseObjectsWithoutExampleFileUnchanged(): void
+    {
+        $response = new Response(
+            description: 'OK - list returned.',
+            content: new ArrayObject([
+                'application/json' => ['schema' => ['$ref' => '#/components/schemas/List']],
+            ]),
+        );
+
+        $result = $this->processOpenApiWithResponse($response);
+
+        self::assertSame($response, $this->getProcessedResponse($result));
+    }
+
+    public function testClearsGeneratedPathParameterDescriptions(): void
+    {
+        $operation = new Operation(
+            responses: ['204' => new Response(description: 'Deleted.')],
+            parameters: [
+                new Parameter('locationId', 'path', 'BookmarkDeleteController identifier'),
+                new Parameter('contentId', 'path', 'The ID of the content item.'),
+                new Parameter('filter', 'query', 'BookmarkListController identifier'),
+            ],
+        );
+
+        $paths = new Paths();
+        $paths->addPath('/test', new PathItem(delete: $operation));
+        $this->decoratedFactory
+            ->expects(self::once())
+            ->method('__invoke')
+            ->willReturn(new OpenApi(new Info('Test API', '1.0'), [], $paths));
+
+        $processedPath = ($this->factory)([])->getPaths()->getPath('/test');
+        self::assertNotNull($processedPath);
+        $processedOperation = $processedPath->getDelete();
+        self::assertNotNull($processedOperation);
+
+        $descriptions = [];
+        foreach ($processedOperation->getParameters() ?? [] as $parameter) {
+            $descriptions[$parameter->getName()] = $parameter->getDescription();
+        }
+
+        self::assertSame(
+            [
+                'locationId' => '',
+                'contentId' => 'The ID of the content item.',
+                'filter' => 'BookmarkListController identifier',
+            ],
+            $descriptions,
+        );
+    }
+
+    public function testClearsGeneratedTagDescriptions(): void
+    {
+        $this->decoratedFactory
+            ->expects(self::once())
+            ->method('__invoke')
+            ->willReturn(new OpenApi(
+                info: new Info('Test API', '1.0'),
+                servers: [],
+                paths: new Paths(),
+                tags: [
+                    new Tag('Bookmark', "Resource 'Bookmark' operations."),
+                    new Tag('Section', 'Sections group content items.'),
+                ],
+            ));
+
+        $tags = ($this->factory)([])->getTags();
+
+        self::assertCount(2, $tags);
+        self::assertSame('Bookmark', $tags[0]->getName());
+        self::assertNull($tags[0]->getDescription());
+        self::assertSame('Sections group content items.', $tags[1]->getDescription());
+    }
+
+    private function processOpenApiWithResponse(Response $response): OpenApi
+    {
+        $operation = new Operation(
+            responses: [
+                '201' => $response,
+            ]
+        );
+
+        $paths = new Paths();
+        $paths->addPath('/test', new PathItem(post: $operation));
+
+        $openApi = new OpenApi(
+            info: new Info(title: 'Test API', version: '1.0'),
+            servers: [],
+            paths: $paths
+        );
+
+        $this->decoratedFactory
+            ->expects(self::once())
+            ->method('__invoke')
+            ->willReturn($openApi);
+
+        return ($this->factory)([]);
+    }
+
+    private function getProcessedResponse(OpenApi $result): Response
+    {
+        $processedPath = $result->getPaths()->getPath('/test');
+        self::assertNotNull($processedPath);
+        $processedOperation = $processedPath->getPost();
+        self::assertNotNull($processedOperation);
+        $responses = $processedOperation->getResponses();
+        self::assertNotNull($responses);
+        self::assertInstanceOf(Response::class, $responses['201']);
+
+        return $responses['201'];
+    }
+
     /**
      * @param array<string, array<string, mixed>> $content
      */
@@ -222,7 +383,7 @@ final class OpenApiFactoryTest extends TestCase
         $operation = new Operation(
             requestBody: $requestBody,
             responses: [
-                '200' => ['description' => 'Success'],
+                '200' => new Response(description: 'Success'),
             ]
         );
 
