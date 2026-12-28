@@ -30,11 +30,6 @@ final class UserIdTest extends SearchCriterionTestCase
                 $this->buildJsonCriterionQuery('"UserIdCriterion": 10'),
                 1,
             ],
-            'multiple User IDs as array of integers' => [
-                'json',
-                $this->buildJsonCriterionQuery('"UserIdCriterion": [10, 14]'),
-                2,
-            ],
         ];
     }
 }

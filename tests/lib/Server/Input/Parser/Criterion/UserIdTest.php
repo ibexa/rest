@@ -18,7 +18,7 @@ final class UserIdTest extends BaseTest
     /**
      * @dataProvider provideValidData
      *
-     * @param int|string|int[] $value
+     * @param int|string $value
      * @param int[] $expectedValue
      */
     public function testParse(
@@ -34,7 +34,7 @@ final class UserIdTest extends BaseTest
     }
 
     /**
-     * @return iterable<string, array{int|string|int[], int[]}>
+     * @return iterable<string, array{int|string, int[]}>
      */
     public function provideValidData(): iterable
     {
@@ -52,11 +52,6 @@ final class UserIdTest extends BaseTest
             10,
             [10],
         ];
-
-        yield 'array of User IDs as integers' => [
-            [10, 14],
-            [10, 14],
-        ];
     }
 
     public function testParseThrowsParserExceptionOnMissingCriterion(): void
@@ -70,10 +65,35 @@ final class UserIdTest extends BaseTest
         );
     }
 
+    /**
+     * @dataProvider provideInvalidValues
+     *
+     * @param mixed $value
+     */
+    public function testParseThrowsParserExceptionOnInvalidValueType($value): void
+    {
+        $this->expectException(ParserException::class);
+        $this->expectExceptionMessage('Invalid <UserIdCriterion> format');
+
+        $this->getParser()->parse(
+            ['UserIdCriterion' => $value],
+            $this->getParsingDispatcherMock()
+        );
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public function provideInvalidValues(): iterable
+    {
+        yield 'array' => [[10, 14]];
+        yield 'boolean' => [true];
+        yield 'float' => [1.5];
+        yield 'null' => [null];
+    }
+
     protected function internalGetParser(): UserIdParser
     {
         return new UserIdParser();
     }
 }
-
-class_alias(UserIdTest::class, 'EzSystems\EzPlatformRest\Tests\Server\Input\Parser\Criterion\UserIdTest');
