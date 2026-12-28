@@ -23,7 +23,11 @@ class UserId extends BaseParser
             throw new Exceptions\Parser('Invalid <UserIdCriterion> format');
         }
 
-        return new UserIdCriterion(explode(',', $data['UserIdCriterion']));
+        $value = is_array($data['UserIdCriterion'])
+            ? $data['UserIdCriterion']
+            : explode(',', (string)$data['UserIdCriterion']);
+
+        return new UserIdCriterion($value);
     }
 }
 
