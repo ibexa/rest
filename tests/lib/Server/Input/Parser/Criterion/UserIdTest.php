@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace Ibexa\Tests\Rest\Server\Input\Parser\Criterion;
 
-use Ibexa\Contracts\Core\Repository\Values\Content\Query\Criterion\UserId as UserIdCriterion;
 use Ibexa\Contracts\Rest\Exceptions\Parser as ParserException;
 use Ibexa\Rest\Server\Input\Parser\Criterion\UserId as UserIdParser;
 use Ibexa\Tests\Rest\Server\Input\Parser\BaseTest;
@@ -30,7 +29,7 @@ final class UserIdTest extends BaseTest
             $this->getParsingDispatcherMock()
         );
 
-        self::assertEquals(new UserIdCriterion($expectedValue), $actual);
+        self::assertSame($expectedValue, $actual->value);
     }
 
     /**

@@ -28,7 +28,7 @@ class UserId extends BaseParser
             throw new Exceptions\Parser('Invalid <UserIdCriterion> format');
         }
 
-        return new UserIdCriterion(explode(',', (string)$value));
+        return new UserIdCriterion(array_map('intval', explode(',', (string)$value)));
     }
 }
 
