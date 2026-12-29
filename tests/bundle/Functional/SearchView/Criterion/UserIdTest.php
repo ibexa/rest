@@ -25,6 +25,11 @@ final class UserIdTest extends SearchCriterionTestCase
                 $this->buildJsonCriterionQuery('"UserIdCriterion": "10"'),
                 1,
             ],
+            'single User ID as integer' => [
+                'json',
+                $this->buildJsonCriterionQuery('"UserIdCriterion": 10'),
+                1,
+            ],
         ];
     }
 }
